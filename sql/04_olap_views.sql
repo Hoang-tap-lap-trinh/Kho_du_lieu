@@ -95,7 +95,7 @@ INNER JOIN dim_thoi_gian             tg ON ts.thoi_gian_key = tg.thoi_gian_key;
 -- Vì MySQL / MariaDB không có toán tử CUBE, ta mô phỏng bằng UNION ALL các tổ hợp
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_olap_cube_nganh_phuongthuc AS
--- Chi tiết: Ngành x Phương thức
+-- Chi tiết: Ngành x Phương thức (nối qua ma_sv để bảo toàn điểm sau khi SV đổi ngành SCD2)
 SELECT
     ng.ten_nganh                                     AS ten_nganh,
     pt.ten_phuong_thuc                               AS ten_phuong_thuc,
@@ -105,10 +105,15 @@ SELECT
     ROUND(AVG(kq.diem_he_4), 2)                      AS diem_tb_he_4,
     ROUND(100.0 * AVG(kq.ket_qua_dat), 2)            AS ty_le_dat_pct
 FROM fact_ket_qua_hoc_tap kq
-INNER JOIN dim_sinh_vien             sv ON kq.sinh_vien_key = sv.sinh_vien_key
-INNER JOIN dim_nganh                 ng ON kq.nganh_key     = ng.nganh_key
-INNER JOIN fact_tuyen_sinh           ts ON ts.sinh_vien_key = sv.sinh_vien_key
-INNER JOIN dim_phuong_thuc_xet_tuyen pt ON ts.ptxt_key      = pt.ptxt_key
+INNER JOIN dim_sinh_vien             sv    ON kq.sinh_vien_key = sv.sinh_vien_key
+INNER JOIN dim_nganh                 ng    ON kq.nganh_key     = ng.nganh_key
+INNER JOIN (
+    SELECT DISTINCT sv_ts.ma_sv, ts.ptxt_key
+    FROM fact_tuyen_sinh ts
+    INNER JOIN dim_sinh_vien sv_ts ON ts.sinh_vien_key = sv_ts.sinh_vien_key
+    WHERE ts.sinh_vien_key > 0
+) ts_map ON ts_map.ma_sv = sv.ma_sv
+INNER JOIN dim_phuong_thuc_xet_tuyen pt    ON ts_map.ptxt_key  = pt.ptxt_key
 GROUP BY ng.ten_nganh, pt.ten_phuong_thuc
 
 UNION ALL
@@ -123,9 +128,14 @@ SELECT
     ROUND(AVG(kq.diem_he_4), 2)                      AS diem_tb_he_4,
     ROUND(100.0 * AVG(kq.ket_qua_dat), 2)            AS ty_le_dat_pct
 FROM fact_ket_qua_hoc_tap kq
-INNER JOIN dim_sinh_vien   sv ON kq.sinh_vien_key = sv.sinh_vien_key
-INNER JOIN dim_nganh       ng ON kq.nganh_key     = ng.nganh_key
-INNER JOIN fact_tuyen_sinh ts ON ts.sinh_vien_key = sv.sinh_vien_key
+INNER JOIN dim_sinh_vien sv ON kq.sinh_vien_key = sv.sinh_vien_key
+INNER JOIN dim_nganh     ng ON kq.nganh_key     = ng.nganh_key
+INNER JOIN (
+    SELECT DISTINCT sv_ts.ma_sv
+    FROM fact_tuyen_sinh ts
+    INNER JOIN dim_sinh_vien sv_ts ON ts.sinh_vien_key = sv_ts.sinh_vien_key
+    WHERE ts.sinh_vien_key > 0
+) ts_map ON ts_map.ma_sv = sv.ma_sv
 GROUP BY ng.ten_nganh
 
 UNION ALL
@@ -140,9 +150,14 @@ SELECT
     ROUND(AVG(kq.diem_he_4), 2)                      AS diem_tb_he_4,
     ROUND(100.0 * AVG(kq.ket_qua_dat), 2)            AS ty_le_dat_pct
 FROM fact_ket_qua_hoc_tap kq
-INNER JOIN dim_sinh_vien             sv ON kq.sinh_vien_key = sv.sinh_vien_key
-INNER JOIN fact_tuyen_sinh           ts ON ts.sinh_vien_key = sv.sinh_vien_key
-INNER JOIN dim_phuong_thuc_xet_tuyen pt ON ts.ptxt_key      = pt.ptxt_key
+INNER JOIN dim_sinh_vien sv ON kq.sinh_vien_key = sv.sinh_vien_key
+INNER JOIN (
+    SELECT DISTINCT sv_ts.ma_sv, ts.ptxt_key
+    FROM fact_tuyen_sinh ts
+    INNER JOIN dim_sinh_vien sv_ts ON ts.sinh_vien_key = sv_ts.sinh_vien_key
+    WHERE ts.sinh_vien_key > 0
+) ts_map ON ts_map.ma_sv = sv.ma_sv
+INNER JOIN dim_phuong_thuc_xet_tuyen pt ON ts_map.ptxt_key = pt.ptxt_key
 GROUP BY pt.ten_phuong_thuc
 
 UNION ALL
@@ -157,8 +172,13 @@ SELECT
     ROUND(AVG(kq.diem_he_4), 2)                      AS diem_tb_he_4,
     ROUND(100.0 * AVG(kq.ket_qua_dat), 2)            AS ty_le_dat_pct
 FROM fact_ket_qua_hoc_tap kq
-INNER JOIN dim_sinh_vien   sv ON kq.sinh_vien_key = sv.sinh_vien_key
-INNER JOIN fact_tuyen_sinh ts ON ts.sinh_vien_key = sv.sinh_vien_key;
+INNER JOIN dim_sinh_vien sv ON kq.sinh_vien_key = sv.sinh_vien_key
+INNER JOIN (
+    SELECT DISTINCT sv_ts.ma_sv
+    FROM fact_tuyen_sinh ts
+    INNER JOIN dim_sinh_vien sv_ts ON ts.sinh_vien_key = sv_ts.sinh_vien_key
+    WHERE ts.sinh_vien_key > 0
+) ts_map ON ts_map.ma_sv = sv.ma_sv;
 
 -- -----------------------------------------------------------------------------
 -- 4. View tương quan điểm xét tuyển đầu vào và kết quả học tập học kỳ 1

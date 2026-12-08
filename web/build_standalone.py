@@ -95,7 +95,15 @@ def main() -> None:
         }
     }
     for idx, r in enumerate(ls_df.head(20).itertuples(index=False), start=1):
-        ho_ten = str(sv_name_map.get(r.ma_sv, r.ma_sv)).strip().title()
+        raw_name = str(sv_name_map.get(r.ma_sv, r.ma_sv))
+        raw_name = re.sub(r"\s+", " ", raw_name).strip()
+        raw_name = re.sub(
+            r"^(?:quý\s+ông|quý\s+bà|quý\s+cô|ông|bà|anh|chị|cô|chú|bác|em)\s+",
+            "",
+            raw_name,
+            flags=re.IGNORECASE,
+        )
+        ho_ten = raw_name.strip().title()
         sv_scd2_list.append({"ma_sv": r.ma_sv, "ho_ten": ho_ten, "so_phien_ban": 2})
         nam = 2000 + int(str(r.ma_sv)[:2])
         students_detail[r.ma_sv] = {
@@ -336,8 +344,10 @@ def main() -> None:
 
     out_path = WEB_DIR / "dashboard_standalone.html"
     out_path.write_text(standalone_html, encoding="utf-8")
-    (WEB_DIR / "index.html").write_text(standalone_html, encoding="utf-8")
-    print(f"[OK] Đã tạo file Web Dashboard độc lập (có sẵn toàn bộ dữ liệu & lọc động): {out_path}")
+    # Giữ web/index.html sạch gọn (không ghi đè cục dữ liệu offline vào bản dùng cho live server)
+    (WEB_DIR / "index.html").write_text(clean_html, encoding="utf-8")
+    print(f"[OK] Đã tạo file Web Dashboard độc lập (offline): {out_path}")
+    print(f"[OK] Đã làm gọn bản Web Dashboard Live Server: {WEB_DIR / 'index.html'}")
 
 
 if __name__ == "__main__":

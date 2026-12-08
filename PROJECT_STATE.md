@@ -62,27 +62,28 @@
 
 ---
 
-## 4. Kết quả Kiểm thử & Đo hiệu năng thực nghiệm
+## 4. Kết quả Kiểm thử, SCD2 & Đo hiệu năng thực nghiệm
 
-1. **Kiểm thử chất lượng dữ liệu (`output/test_cases_result.csv`):**
+1. **Kiểm thử chất lượng dữ liệu ([`output/test_cases_result.csv`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/output/test_cases_result.csv)):**
    - Đạt tuyệt đối **10/10 Test Cases = `PASS`** (`TC01` → `TC10`).
-   - Đối soát bảo toàn dữ liệu: `227.267 = 224.778 (Fact) + 2.489 (Reject)`.
-2. **Kiểm chứng SCD loại 2 (`etl/demo_scd2.py`):**
-   - Sinh viên `19IT001` đổi từ ngành `IT` sang `SE` ngày `2021-08-20`: bản ghi cũ được đóng với `ngay_het_han = 2021-08-19, is_current = 0`; bản ghi mới mở với `ngay_hieu_luc = 2021-08-20, ngay_het_han = 9999-12-31, is_current = 1`. Bảo lưu điểm thi quá khứ và đạt tính Idempotent khi chạy lại ETL.
-3. **So sánh hiệu năng OLTP (3NF) vs Kho dữ liệu (Star Schema) (`output/benchmark_result.csv`):**
-   - `Q1` (Tỷ lệ đạt/rớt theo Khoa, Môn, Năm học): **1.854,66 ms** (3NF) → **919,18 ms** (Star Schema) — nhanh hơn **2,02 lần** (Tăng tốc 102%).
-   - `Q2` (Điểm TB hệ 10, hệ 4 theo Khoa, Ngành, Năm học): **4.796,73 ms** (3NF) → **4.280,19 ms** (Star Schema) — nhanh hơn **1,12 lần**.
-   - `Q3` (Kết quả theo Khoa, Học vị GV, Loại môn): **3.442,95 ms** (3NF) → **2.515,31 ms** (Star Schema) — nhanh hơn **1,37 lần**.
+   - Đối soát bảo toàn dữ liệu: `227.267 = 224.778 (Fact) + 2.489 (Reject)` và `8.012 = 7.964 (Fact) + 48 (Reject)`.
+2. **Kiểm chứng SCD loại 2 ([`etl/demo_scd2.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/demo_scd2.py)):**
+   - Sinh viên `19IT001` (Phúc Văn Trần) đổi từ ngành `IT` sang `SE` ngày `2021-08-20`: bản ghi cũ (`sinh_vien_key=871`) được đóng với `ngay_het_han = 2021-08-19, is_current = 0`; bản ghi mới (`sinh_vien_key=8192`) mở với `ngay_hieu_luc = 2021-08-20, ngay_het_han = 9999-12-31, is_current = 1`.
+   - Điểm 4 học kỳ đầu vẫn thuộc ngành `IT`, 4 học kỳ sau thuộc ngành `SE`. Chạy lặp lại ETL không tạo dòng trùng (Idempotent).
+3. **So sánh hiệu năng OLTP (3NF) vs Kho dữ liệu (Star Schema) ([`output/benchmark_result.csv`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/output/benchmark_result.csv)):**
+   - `Q1` (Tỷ lệ đạt/rớt theo Khoa, Môn, Năm học): **1.975,56 ms** (3NF) → **1.048,03 ms** (Star Schema) — nhanh hơn **1,89 lần**.
+   - `Q2` (Điểm TB hệ 10, hệ 4 theo Khoa, Ngành, Năm học): **15.089,25 ms** (3NF) → **7.663,58 ms** (Star Schema) — nhanh hơn **1,97 lần**.
+   - `Q3` (Kết quả theo Khoa, Học vị GV, Loại môn): **2.295,73 ms** (3NF) → **2.453,76 ms** (Star Schema) — *(đã bổ sung covering index `idx_kq_gv_mon` trong `sql/02_create_dw.sql`; cần chạy lại `run_all.py` để cập nhật kết quả benchmark mới)*.
 
 ---
 
-## 2. Trạng thái Môi trường & Cơ sở dữ liệu trên máy
+## 5. Trạng thái Môi trường & Cơ sở dữ liệu trên máy
 
-- **Hệ quản trị CSDL:** MariaDB `10.4.32-MariaDB` (XAMPP trên Windows, cổng `3306`, user `root`, mật khẩu rỗng mặc định, cấu hình tại [`.env`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/.env)).
-- **Môi trường Python:** Python `3.14.10`, môi trường ảo tại `Code/.venv` (đã cài đặt `pandas`, `numpy`, `Faker`, `SQLAlchemy`, `PyMySQL`, `cryptography`).
+- **Hệ quản trị CSDL:** MariaDB `10.4.32-MariaDB` (XAMPP trên Windows, cổng `3306`, user `root`, cấu hình tại [`.env`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/.env)).
+- **Môi trường Python:** Python `3.14.10`, môi trường ảo tại `Code/.venv` (đã cài đặt `pandas`, `numpy`, `Faker`, `SQLAlchemy`, `PyMySQL`, `cryptography`, `python-docx`, `python-pptx`).
 - **2 Database đã khởi tạo và nạp đầy đủ dữ liệu trong MariaDB:**
 
-### 2.1. Database nguồn `edu_source` (OLTP – Chuẩn hóa 3NF – 11 bảng)
+### 5.1. Database nguồn `edu_source` (OLTP – Chuẩn hóa 3NF – 11 bảng)
 | Bảng | Số dòng đã nạp | Ghi chú |
 |---|---:|---|
 | `khoa` | 4 | KHCB, KHMT, KTMT, KTS |
@@ -92,12 +93,12 @@
 | `monhoc` | 120 | 12 môn đại cương + 108 môn cơ sở ngành, chuyên ngành, thực tập/đồ án |
 | `hocky` | 14 | Từ năm học `2019-2020` đến `2025-2026` |
 | `sinhvien` | 4.948 | Khoá tuyển sinh 2019–2022 (có lỗi chủ đích ở họ tên, giới tính, tỉnh/thành) |
-| `lichsuchuyennganh` | 149 | 148 lượt đổi ngành gốc + 1 lượt demo SCD2 (`19IT001`) |
+| `lichsuchuyennganh` | 150 | 149 lượt đổi ngành + 1 lượt demo SCD2 (`19IT001`) |
 | `lophocphan` | 3.663 | Mở lớp theo từng môn và học kỳ |
 | `dangkyhocphan` | **227.267** | Đạt yêu cầu `>= 100.000` dòng (chứa lỗi trùng lặp, thiếu điểm, ngoài thang, sai điểm TK) |
 | `hosotuyensinh` | **8.012** | Hồ sơ 4 năm `2019–2022` (chứa lỗi thiếu điểm, vượt thang, tỉnh/thành không chuẩn) |
 
-### 2.2. Database Kho dữ liệu `edu_dw` (Star Schema – Conformed Dimensions)
+### 5.2. Database Kho dữ liệu `edu_dw` (Star Schema – Conformed Dimensions)
 | Bảng / View | Loại | Số dòng hiện tại | Mô tả |
 |---|---|---:|---|
 | `dim_thoi_gian` | Dimension | 3.287 | Lịch từng ngày `2019-01-01` → `2027-12-31` |
@@ -105,7 +106,7 @@
 | `dim_mon_hoc` | Dimension (SCD1) | 120 | Môn học + số tín chỉ + loại môn + tên khoa |
 | `dim_giang_vien` | Dimension (SCD1) | 118 | Giảng viên + học vị + tên khoa |
 | `dim_phuong_thuc_xet_tuyen` | Dimension (SCD1) | 3 | 3 phương thức xét tuyển |
-| `dim_sinh_vien` | **Dimension (SCD2)** | **5.098** | `4.948` bản ghi hiện tại (`is_current=1`) + `149` bản ghi lịch sử (`is_current=0`) + `1` bản ghi Unknown (`-1`) |
+| `dim_sinh_vien` | **Dimension (SCD2)** | **5.099** | `4.948` bản ghi hiện tại (`is_current=1`) + `150` bản ghi lịch sử (`is_current=0`) + `1` bản ghi Unknown (`-1`) |
 | `fact_ket_qua_hoc_tap` | **Fact** | **224.778** | Đã lọc sạch `2.489` dòng lỗi từ `227.267` dòng nguồn; tra khóa `sinh_vien_key` theo ngày học kỳ |
 | `fact_tuyen_sinh` | **Fact** | **7.964** | Đã lọc sạch `48` dòng lỗi từ `8.012` dòng nguồn; quy đổi điểm về thang 30 |
 | `etl_log` | Metadata Log | Đầy đủ | Ghi lại số dòng đọc, nạp, loại và thời gian chạy từng bảng |
@@ -114,21 +115,7 @@
 
 ---
 
-## 3. Kết quả Kiểm thử, SCD2 & Đo hiệu năng (Mục 4.3 Đề cương)
-
-1. **Kiểm thử chất lượng dữ liệu ([`output/test_cases_result.csv`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/output/test_cases_result.csv)):**
-   - Đạt tuyệt đối **10/10 Test Cases = `PASS`** (`TC01` → `TC10`).
-2. **Kiểm chứng SCD loại 2 ([`etl/demo_scd2.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/demo_scd2.py)):**
-   - Sinh viên `19IT001` (Phúc Văn Trần) đổi từ ngành `IT` sang `SE` ngày `2021-08-20`: bản ghi cũ (`sinh_vien_key=871`) được đóng với `ngay_het_han = 2021-08-19, is_current = 0`; bản ghi mới (`sinh_vien_key=8192`) mở với `ngay_hieu_luc = 2021-08-20, ngay_het_han = 9999-12-31, is_current = 1`.
-   - Điểm 4 học kỳ đầu vẫn thuộc ngành `IT`, 4 học kỳ sau thuộc ngành `SE`. Chạy lặp lại ETL không tạo dòng trùng (Idempotent).
-3. **So sánh hiệu năng OLTP (3NF) vs Kho dữ liệu (Star Schema) ([`output/benchmark_result.csv`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/output/benchmark_result.csv)):**
-   - `Q1` (Tỷ lệ đạt/rớt theo Khoa, Môn, Năm học): **3.839,78 ms** (3NF) → **2.468,35 ms** (Star Schema) — nhanh hơn **1,56 lần**.
-   - `Q2` (Điểm TB hệ 10, hệ 4 theo Khoa, Ngành, Năm học): **8.244,22 ms** (3NF) → **3.855,11 ms** (Star Schema) — nhanh hơn **2,14 lần**.
-   - `Q3` (Kết quả theo Khoa, Học vị GV, Loại môn): **3.941,68 ms** (3NF) → **2.457,29 ms** (Star Schema) — nhanh hơn **1,60 lần**.
-
----
-
-## 4. Danh mục toàn bộ các file trong dự án
+## 6. Danh mục toàn bộ các file trong dự án
 
 - **Cấu hình & Chạy nhanh:**
   - [`.env`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/.env), [`.env.example`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/.env.example), [`requirements.txt`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/requirements.txt)
@@ -138,12 +125,12 @@
     - `mvc/models/`: `base.py`, `olap_model.py`, `scd2_model.py`, `etl_model.py`, `sql_model.py`
     - `mvc/views/`: `view.py`, `web/index.html`
     - `mvc/controllers/`: `olap_controller.py`, `scd2_controller.py`, `etl_controller.py`, `sql_controller.py`, `router.py`
-  - [`web/dashboard_standalone.html`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/web/dashboard_standalone.html), [`web/index.html`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/web/index.html): Giao diện Web Dashboard (hỗ trợ cả chế độ Live Server lẫn mở trực tiếp file HTML offline).
+  - [`web/index.html`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/web/index.html) (bản Live Server gọn nhẹ) & [`web/dashboard_standalone.html`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/web/dashboard_standalone.html) (bản mở trực tiếp offline).
 - **Mã nguồn SQL (`sql/`):**
   - [`01_create_source_db.sql`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/sql/01_create_source_db.sql), [`02_create_dw.sql`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/sql/02_create_dw.sql), [`03_procedures.sql`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/sql/03_procedures.sql), [`04_olap_views.sql`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/sql/04_olap_views.sql), [`05_olap_queries.sql`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/sql/05_olap_queries.sql).
-- **Mã nguồn Python (`common/`, `etl/`, `tests/`, `analysis/`):**
+- **Mã nguồn Python (`common/`, `generator/`, `etl/`, `tests/`, `analysis/`):**
   - [`common/db.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/common/db.py), [`common/check_connection.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/common/check_connection.py), [`common/grading.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/common/grading.py), [`common/reference.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/common/reference.py)
-  - [`etl/import_oulad.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/import_oulad.py)
+  - [`generator/generate_data.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/generator/generate_data.py), [`generator/export_csv_to_source.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/generator/export_csv_to_source.py), [`generator/export_csv_to_sql.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/generator/export_csv_to_sql.py)
   - [`etl/extract.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/extract.py), [`etl/transform.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/transform.py), [`etl/load.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/load.py), [`etl/pipeline.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/pipeline.py), [`etl/demo_scd2.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/etl/demo_scd2.py)
   - [`tests/run_dq_tests.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/tests/run_dq_tests.py), [`analysis/benchmark.py`](file:///d:/Nam_Hoc/Nam_3/Kho%20du%20lieu/Bai_tap_lon/Code/analysis/benchmark.py)
 - **Tài liệu thiết kế & Đề cương (`docs/`):**

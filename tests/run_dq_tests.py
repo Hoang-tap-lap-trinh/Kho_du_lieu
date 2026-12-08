@@ -89,18 +89,24 @@ def main() -> int:
             src_sv_cnt == dw_sv_cur,
         )
 
-        # TC05: Không có điểm ngoài thang [0, 10] hoặc NULL trong fact_ket_qua_hoc_tap
-        bad_grade_cnt = int(dconn.execute(text("""
+        # TC05: Không có điểm ngoài thang hoặc NULL trong cả 2 bảng Fact
+        bad_grade_kq = int(dconn.execute(text("""
             SELECT COUNT(*) FROM fact_ket_qua_hoc_tap
             WHERE diem_qua_trinh IS NULL OR diem_thi IS NULL OR diem_tong_ket IS NULL
                OR diem_qua_trinh < 0 OR diem_qua_trinh > 10
                OR diem_thi < 0 OR diem_thi > 10
                OR diem_tong_ket < 0 OR diem_tong_ket > 10
         """)).scalar())
+        bad_grade_ts = int(dconn.execute(text("""
+            SELECT COUNT(*) FROM fact_tuyen_sinh
+            WHERE diem_xet_tuyen IS NULL OR diem_quy_doi_30 IS NULL
+               OR diem_quy_doi_30 < 0 OR diem_quy_doi_30 > 30
+        """)).scalar())
+        bad_grade_cnt = bad_grade_kq + bad_grade_ts
         add_case(
             "TC05", "Miền giá trị điểm",
-            "Không có điểm NULL hoặc ngoài khoảng [0, 10] trong fact_ket_qua_hoc_tap",
-            "0 dòng lỗi", f"{bad_grade_cnt} dòng lỗi",
+            "Không có điểm NULL/ngoài [0,10] (fact_ket_qua) và ngoài [0,30] (fact_tuyen_sinh)",
+            "0 dòng lỗi", f"{bad_grade_cnt} dòng lỗi (KQ={bad_grade_kq}, TS={bad_grade_ts})",
             bad_grade_cnt == 0,
         )
 
@@ -133,18 +139,22 @@ def main() -> int:
             dup_lhp_cnt == 0,
         )
 
-        # TC08: Toàn vẹn tham chiếu (không có khóa ngoại mồ côi)
+        # TC08: Toàn vẹn tham chiếu (không có khóa ngoại mồ côi ở cả 2 bảng Fact)
         orphan_cnt = int(dconn.execute(text("""
             SELECT
                 (SELECT COUNT(*) FROM fact_ket_qua_hoc_tap kq LEFT JOIN dim_sinh_vien d ON kq.sinh_vien_key = d.sinh_vien_key WHERE d.sinh_vien_key IS NULL) +
                 (SELECT COUNT(*) FROM fact_ket_qua_hoc_tap kq LEFT JOIN dim_mon_hoc d ON kq.mon_hoc_key = d.mon_hoc_key WHERE d.mon_hoc_key IS NULL) +
                 (SELECT COUNT(*) FROM fact_ket_qua_hoc_tap kq LEFT JOIN dim_giang_vien d ON kq.giang_vien_key = d.giang_vien_key WHERE d.giang_vien_key IS NULL) +
                 (SELECT COUNT(*) FROM fact_ket_qua_hoc_tap kq LEFT JOIN dim_nganh d ON kq.nganh_key = d.nganh_key WHERE d.nganh_key IS NULL) +
-                (SELECT COUNT(*) FROM fact_ket_qua_hoc_tap kq LEFT JOIN dim_thoi_gian d ON kq.thoi_gian_key = d.thoi_gian_key WHERE d.thoi_gian_key IS NULL)
+                (SELECT COUNT(*) FROM fact_ket_qua_hoc_tap kq LEFT JOIN dim_thoi_gian d ON kq.thoi_gian_key = d.thoi_gian_key WHERE d.thoi_gian_key IS NULL) +
+                (SELECT COUNT(*) FROM fact_tuyen_sinh ts LEFT JOIN dim_nganh d ON ts.nganh_key = d.nganh_key WHERE d.nganh_key IS NULL) +
+                (SELECT COUNT(*) FROM fact_tuyen_sinh ts LEFT JOIN dim_phuong_thuc_xet_tuyen d ON ts.ptxt_key = d.ptxt_key WHERE d.ptxt_key IS NULL) +
+                (SELECT COUNT(*) FROM fact_tuyen_sinh ts LEFT JOIN dim_thoi_gian d ON ts.thoi_gian_key = d.thoi_gian_key WHERE d.thoi_gian_key IS NULL) +
+                (SELECT COUNT(*) FROM fact_tuyen_sinh ts LEFT JOIN dim_sinh_vien d ON ts.sinh_vien_key = d.sinh_vien_key WHERE d.sinh_vien_key IS NULL)
         """)).scalar())
         add_case(
             "TC08", "Toàn vẹn khóa ngoại",
-            "Không có khóa ngoại mồ côi giữa Fact và các Dimension",
+            "Không có khóa ngoại mồ côi giữa 2 bảng Fact và các Dimension",
             "0 dòng mồ côi", f"{orphan_cnt} dòng mồ côi",
             orphan_cnt == 0,
         )

@@ -93,6 +93,25 @@ def simulate_scd2_change(payload: dict) -> dict:
     if cur["ma_nganh"] == ma_nganh_moi:
         raise ValueError(f"Sinh viên {ma_sv} hiện đang ở ngành {ma_nganh_moi} rồi. Hãy chọn ngành khác.")
 
+    # Kiểm tra mã ngành mới hợp lệ trong dim_nganh
+    valid_nganh = query_records(dw_engine, "SELECT ma_nganh FROM dim_nganh WHERE ma_nganh = :ng", {"ng": ma_nganh_moi})
+    if not valid_nganh:
+        raise ValueError(f"Mã ngành '{ma_nganh_moi}' không tồn tại trong danh mục đào tạo.")
+
+    # Kiểm tra định dạng và tính hợp lệ của ngày chuyển ngành (phải lớn hơn ngày hiệu lực hiện tại)
+    try:
+        ngay_chuyen_dt = date.fromisoformat(ngay_chuyen)
+    except ValueError as exc:
+        raise ValueError("Ngày chuyển ngành không đúng định dạng YYYY-MM-DD.") from exc
+
+    cur_hieu_luc = cur["ngay_hieu_luc"]
+    if isinstance(cur_hieu_luc, str):
+        cur_hieu_luc = date.fromisoformat(cur_hieu_luc)
+    if ngay_chuyen_dt <= cur_hieu_luc:
+        raise ValueError(
+            f"Ngày chuyển ngành ({ngay_chuyen_dt}) phải lớn hơn ngày hiệu lực hiện tại ({cur_hieu_luc}) để tránh chồng lấn SCD2."
+        )
+
     ma_lop_moi = f"{int(cur['nam_nhap_hoc']) % 100:02d}{ma_nganh_moi}1"
 
     # 1. Cập nhật ở CSDL nguồn edu_source

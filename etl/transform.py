@@ -14,14 +14,21 @@ TEN_NGANH_CHUAN = {ma: ten for ma, ten, *_ in ref.NGANH}
 
 
 def chuan_hoa_chuoi_ten(series: pd.Series) -> pd.Series:
-    """Xóa khoảng trắng thừa và viết hoa chữ cái đầu mỗi từ."""
-    return (
+    """Loại bỏ danh xưng rác (nếu có), xóa khoảng trắng thừa và viết hoa chữ cái đầu mỗi từ."""
+    s = (
         series.fillna("")
         .astype(str)
         .str.strip()
         .str.replace(r"\s+", " ", regex=True)
-        .str.title()
     )
+    # Loại bỏ các tiền tố danh xưng không phù hợp do Faker vi_VN sinh ra (VD: Quý Ông, Quý Cô, Bác, Bà, Chị...)
+    s = s.str.replace(
+        r"^(?:quý\s+ông|quý\s+bà|quý\s+cô|ông|bà|anh|chị|cô|chú|bác|em)\s+",
+        "",
+        regex=True,
+        case=False,
+    )
+    return s.str.strip().str.title()
 
 
 def chuan_hoa_gioi_tinh(series: pd.Series) -> tuple[pd.Series, int]:

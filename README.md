@@ -57,22 +57,10 @@ Code/
     ├── KICH_BAN_DEMO_VA_THUYET_TRINH.md              # Kịch bản thuyết trình chi tiết & 5 câu hỏi Q&A
     └── mapping.md                                    # Bảng ánh xạ Source-to-Target Data Mapping
 ```
-│   ├── load.py                 # Bước Load vào Dimension và Fact
-│   ├── pipeline.py             # Điều phối ETL và xuất bảng log / chất lượng dữ liệu
-│   └── demo_scd2.py            # Kịch bản minh họa đổi ngành SCD2 & kiểm tra chạy lặp
-├── tests/
-│   └── run_dq_tests.py         # 10 Test Cases đối soát dữ liệu & kiểm tra SCD2
-├── analysis/
-│   └── benchmark.py            # Xuất kết quả 5 câu hỏi OLAP & đo hiệu năng OLTP vs DW
-├── docs/
-│   └── mapping.md              # Sơ đồ ERD, Star Schema và Bảng Mapping Nguồn -> Kho
-├── data/                       # (Tự tạo khi chạy) CSV dữ liệu nguồn + error_manifest.json
-└── output/                     # (Tự tạo khi chạy) CSV log ETL, test cases, OLAP, benchmark
-```
 
 ---
 
-## 2. Hướng dẫn chạy cho Cao Huy Hoàng (Chỉ cần 2 bước)
+## 2. Hướng dẫn chạy hệ thống (Chỉ cần 2 bước)
 
 ### Bước 1: Bật MariaDB trong XAMPP và điền mật khẩu vào `.env`
 1. Mở **XAMPP Control Panel** → bấm **Start** ở dòng **MySQL** (cổng mặc định `3306`).
@@ -81,20 +69,21 @@ Code/
    DB_PASSWORD=mat_khau_cua_ban
    ```
 
-### Bước 2: Tải OULAD và chạy toàn bộ hệ thống
-Đặt 7 file CSV OULAD vào `data/oulad/`, sau đó chạy:
+### Bước 2: Chạy trọn gói toàn bộ hệ thống
+Chạy toàn bộ pipeline (kiểm tra kết nối → sinh CSDL nguồn `edu_source` → tạo kho `edu_dw` & chạy ETL → demo SCD2 → 10 Test Cases → OLAP & Benchmark):
 
 ```powershell
-.venv\Scripts\python.exe run_all.py --import-oulad
+.venv\Scripts\python.exe run_all.py
 ```
+*(Thêm cờ `--force-generate` nếu muốn sinh và nạp lại toàn bộ CSDL nguồn `edu_source` từ đầu).*
 
 Hoặc chạy riêng từng bước khi muốn demo cho giảng viên:
 ```powershell
 # 1. Kiểm tra kết nối MariaDB
 .venv\Scripts\python.exe -m common.check_connection
 
-# 2. Chuyển OULAD thành CSV nguồn (không nạp database)
-.venv\Scripts\python.exe -m etl.import_oulad --csv-only
+# 2. Sinh dữ liệu giả lập & nạp vào CSDL nguồn edu_source (3NF)
+.venv\Scripts\python.exe -m generator.generate_data
 
 # 3. Tạo kho edu_dw và chạy quy trình ETL
 .venv\Scripts\python.exe -m etl.pipeline --init-dw
@@ -107,6 +96,9 @@ Hoặc chạy riêng từng bước khi muốn demo cho giảng viên:
 
 # 6. Chạy 5 câu hỏi OLAP và đo hiệu năng Star Schema vs OLTP 3NF
 .venv\Scripts\python.exe -m analysis.benchmark
+
+# 7. Khởi động Web Dashboard tương tác tại http://localhost:8050
+.venv\Scripts\python.exe web_app.py
 ```
 
 ---
